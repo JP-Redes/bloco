@@ -1,0 +1,67 @@
+package me.jpdev.bloco.aparelho
+
+import android.content.Context
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+/** Usuário e senha cifrados com AES-GCM. A chave fica no Android Keystore e não sai do aparelho. */
+class Cofre(contexto: Context) {
+    private val pref = contexto.applicationContext.getSharedPreferences("cofre", Context.MODE_PRIVATE)
+
+    private fun chave(): SecretKey {
+        val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (ks.getKey(ALIAS, null) as? SecretKey)?.let { return it }
+        val g = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        g.init(
+            KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .build()
+        )
+        return g.generateKey()
+    }
+
+    fun guardar(valor: String) {
+        val c = Cipher.getInstance(MODO)
+        c.init(Cipher.ENCRYPT_MODE, chave())
+        val b = c.iv + c.doFinal(valor.toByteArray(Charsets.UTF_8))
+        check(pref.edit().putString(NOME, Base64.encodeToString(b, Base64.NO_WRAP)).commit())
+    }
+
+    /** null: nada salvo, ou a chave foi invalidada pelo Android (aí o que sobrou é apagado). */
+    fun ler(): String? {
+        val t = pref.getString(NOME, null) ?: return null
+        return try {
+            val b = Base64.decode(t, Base64.NO_WRAP)
+            val c = Cipher.getInstance(MODO)
+            c.init(Cipher.DECRYPT_MODE, chave(), GCMParameterSpec(128, b, 0, IV))
+            String(c.doFinal(b, IV, b.size - IV), Charsets.UTF_8)
+        } catch (e: Exception) {
+            apagar()
+            null
+        }
+    }
+
+    fun apagar() {
+        pref.edit().remove(NOME).commit()
+        try {
+            KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(ALIAS)
+        } catch (e: Exception) {
+            // sem a chave não há o que decifrar
+        }
+    }
+
+    private companion object {
+        const val ALIAS = "bloco-senha"
+        const val NOME = "senha"
+        const val MODO = "AES/GCM/NoPadding"
+        const val IV = 12
+    }
+}

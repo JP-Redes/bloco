@@ -1,0 +1,152 @@
+name: APK
+
+# Compila em um job sem segredos e assina em outro, que não roda código de dependências.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths: ['app/src-tauri/**', 'app/plugins/**', 'ferramentas/**', '.github/workflows/apk.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  compilar:
+    name: Compilar (sem assinatura)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: A versão é a mesma em todo lugar
+        run: |
+          V=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)
+          T=$(node -p "require('./app/src-tauri/tauri.conf.json').version")
+          if [ "$V" != "$T" ]; then echo "::error::Cargo.toml diz $V e tauri.conf.json diz $T."; exit 1; fi
+          case "$GITHUB_REF" in refs/tags/*)
+            if [ "$GITHUB_REF_NAME" != "v$V" ]; then echo "::error::A tag é $GITHUB_REF_NAME, mas a versão é $V."; exit 1; fi ;;
+          esac
+          echo "VERSAO=$V" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: 17 }
+      - run: rustup toolchain install stable --profile minimal -t wasm32-unknown-unknown -t aarch64-linux-android -t armv7-linux-androideabi -t i686-linux-android -t x86_64-linux-android && rustup default stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        # a versão publicada não usa cache: ele poderia vir de outra execução
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+      - run: ferramentas/trunk.sh "$RUNNER_TEMP/bin" && echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - run: echo "NDK_HOME=${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}" >> "$GITHUB_ENV"
+      - name: Projeto Android
+        run: ferramentas/android.sh
+      - name: Compilar (celulares de 64 e 32 bits)
+        working-directory: app
+        run: npm run tauri -- android build --apk --target aarch64 --target armv7 --ci
+      - name: Conferir o APK
+        run: |
+          APK=$(find app/src-tauri/gen/android/app/build/outputs/apk -name '*release*.apk' | head -1)
+          test -n "$APK"
+          mkdir -p saida && cp "$APK" saida/bloco-sem-assinatura.apk
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          "$AAPT" dump badging saida/bloco-sem-assinatura.apk | grep -E "^package|minSdk|targetSdk|uses-permission|native-code" | tee "$RUNNER_TEMP/apk.txt"
+          grep -q "name='me.jpdev.bloco'" "$RUNNER_TEMP/apk.txt"
+          IFS=. read -r A B C <<< "$VERSAO"
+          grep -qF "versionCode='$((A * 1000000 + B * 1000 + C))' versionName='$VERSAO'" "$RUNNER_TEMP/apk.txt" || { echo "::error::O APK não saiu com a versão $VERSAO."; exit 1; }
+          # a verificação com o app fechado acha esta classe e esta função pelo nome
+          unzip -p saida/bloco-sem-assinatura.apk 'classes*.dex' | grep -aq "Lme/jpdev/bloco/aparelho/Nativo;"
+          unzip -p saida/bloco-sem-assinatura.apk lib/arm64-v8a/libbloco_lib.so | grep -aq Java_me_jpdev_bloco_aparelho_Nativo_verificar
+          "$AAPT" dump xmltree --file AndroidManifest.xml saida/bloco-sem-assinatura.apk > "$RUNNER_TEMP/manifesto.txt"
+          grep -E "allowBackup.*=false" "$RUNNER_TEMP/manifesto.txt"
+          grep -E "usesCleartextTraffic.*=false" "$RUNNER_TEMP/manifesto.txt"
+          if grep -qE "debuggable.*=true" "$RUNNER_TEMP/manifesto.txt"; then echo "::error::APK de depuração"; exit 1; fi
+          ls -l saida
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: sem-assinatura, path: saida/bloco-sem-assinatura.apk, retention-days: 3 }
+
+  emulador:
+    name: Abrir num emulador
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: 17 }
+      - run: rustup toolchain install stable --profile minimal -t wasm32-unknown-unknown -t aarch64-linux-android -t armv7-linux-androideabi -t i686-linux-android -t x86_64-linux-android && rustup default stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: ferramentas/trunk.sh "$RUNNER_TEMP/bin" && echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - run: echo "NDK_HOME=${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}" >> "$GITHUB_ENV"
+      - run: ferramentas/android.sh
+      - name: Compilar igual ao publicado, para o processador do emulador
+        working-directory: app
+        run: npm run tauri -- android build --apk --target x86_64 --ci
+      - name: Assinar com uma chave descartável
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          keytool -genkeypair -storetype PKCS12 -keystore "$RUNNER_TEMP/teste.ks" -storepass descartavel -alias t -keyalg RSA -dname CN=teste >/dev/null 2>&1
+          "$BT/zipalign" -P 16 -f 4 "$(find app/src-tauri/gen/android/app/build/outputs/apk -name '*release*.apk' | head -1)" "$RUNNER_TEMP/a.apk"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/teste.ks" --ks-pass pass:descartavel --out "$RUNNER_TEMP/teste.apk" "$RUNNER_TEMP/a.apk"
+      - name: Ligar o emulador
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          # sem isto o avdmanager grava numa pasta e o emulador procura em outra
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules >/dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
+          # sem os serviços do Google, que se atualizam no meio do teste e derrubam o app
+          IMG="system-images;android-34;default;x86_64"
+          (yes || true) | "$SDK/sdkmanager" --install emulator "$IMG" >/dev/null
+          echo no | "$SDK/avdmanager" create avd -n teste -k "$IMG" -d pixel_5 --force
+          nohup "$ANDROID_HOME/emulator/emulator" -avd teste -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > "$RUNNER_TEMP/emulador.log" 2>&1 &
+          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' \
+            || { tail -40 "$RUNNER_TEMP/emulador.log"; ls -l /dev/kvm; echo "::error::O emulador não ligou."; exit 1; }
+          adb shell settings put global window_animation_scale 0
+      - run: ferramentas/emulador.sh "$RUNNER_TEMP/teste.apk" telas
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: telas-do-emulador, path: telas, retention-days: 7 }
+
+  assinar:
+    name: Assinar e publicar
+    needs: [compilar, emulador]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read # baixar o APK compilado no job anterior
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Baixar o APK compilado
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name sem-assinatura --dir entrada
+      - name: Assinar com a chave do projeto
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KS_PASS" ]; then
+            echo "::error::Crie os secrets ANDROID_KEYSTORE_BASE64 e ANDROID_KEYSTORE_PASSWORD (docs/APK.md)."; exit 1
+          fi
+          KS="$RUNNER_TEMP/chave"
+          trap 'rm -f "$KS"' EXIT
+          printf '%s' "$KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > "$KS" || { echo "::error::ANDROID_KEYSTORE_BASE64 não é um base64 válido."; exit 1; }
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          mkdir -p saida
+          "$BT/zipalign" -P 16 -f 4 entrada/bloco-sem-assinatura.apk "$RUNNER_TEMP/alinhado.apk"
+          "$BT/apksigner" sign --ks "$KS" --ks-pass env:KS_PASS --out saida/bloco.apk "$RUNNER_TEMP/alinhado.apk" \
+            || { echo "::error::Não consegui assinar. Confira a senha e se a keystore tem uma chave só."; exit 1; }
+          "$BT/apksigner" verify --print-certs saida/bloco.apk | tee "$RUNNER_TEMP/cert.txt"
+          if grep -qi "Android Debug" "$RUNNER_TEMP/cert.txt"; then echo "::error::Chave de depuração"; exit 1; fi
+          rm -f saida/*.idsig
+      - name: Publicar na Release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          git fetch --depth=1 origin "+refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+          NOTAS=$(git tag -l --format='%(contents:body)' "$GITHUB_REF_NAME")
+          export NOTAS
+          node ferramentas/versao-json.mjs "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" bloco.apk saida/versao.json
+          (cd saida && sha256sum ./*.apk > SHA256.txt)
+          gh release create "$GITHUB_REF_NAME" saida/* --repo "$GITHUB_REPOSITORY" --title "Bloco ${GITHUB_REF_NAME#v}" --notes "$NOTAS" --verify-tag

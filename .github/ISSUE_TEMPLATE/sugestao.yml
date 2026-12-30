@@ -1,0 +1,14 @@
+name: Sugerir um recurso
+description: Uma ideia para o app
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problema
+    attributes: { label: Que problema isso resolve?, description: "Ex.: \"Eu sempre esqueço de ver os prazos das tarefas\"" }
+    validations: { required: true }
+  - type: textarea
+    id: ideia
+    attributes: { label: Como você imagina? }
+  - type: textarea
+    id: sigaa
+    attributes: { label: Onde isso fica no SIGAA?, description: Caminho no portal, sem capturas com seus dados. }

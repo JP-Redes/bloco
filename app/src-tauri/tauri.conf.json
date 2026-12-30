@@ -1,0 +1,27 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Bloco",
+  "version": "1.0.0",
+  "identifier": "me.jpdev.bloco",
+  "build": {
+    "frontendDist": "../ui/dist",
+    "devUrl": "http://127.0.0.1:1420",
+    "beforeDevCommand": { "cwd": "../ui", "script": "trunk serve" },
+    "beforeBuildCommand": { "cwd": "../ui", "script": "trunk build --release" }
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [{ "title": "Bloco", "width": 390, "height": 844 }],
+    "security": {
+      "csp": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: asset: http://asset.localhost; media-src asset: http://asset.localhost; connect-src 'self' ipc: http://ipc.localhost; base-uri 'none'; form-action 'none'",
+      "assetProtocol": { "enable": true, "scope": ["$APPCACHE/arquivos/**"] }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "publisher": "JP-Redes",
+    "copyright": "Copyright (c) 2026 JP-Redes",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.ico", "icons/icon.png"],
+    "android": { "minSdkVersion": 26 }
+  }
+}

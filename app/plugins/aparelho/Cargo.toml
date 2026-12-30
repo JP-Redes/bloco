@@ -1,0 +1,21 @@
+[package]
+name = "tauri-plugin-aparelho"
+description = "O que só o Android faz: cofre da senha, abrir arquivo, imprimir e notificar."
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+links = "tauri-plugin-aparelho"
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }
+
+[dependencies]
+tauri = { version = "2", default-features = false }
+serde.workspace = true
+serde_json.workspace = true
+sigaa = { path = "../../../crates/sigaa", default-features = false }
+nucleo = { path = "../../../crates/nucleo" }
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+tauri-plugin-opener = "2"

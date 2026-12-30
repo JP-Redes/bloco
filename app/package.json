@@ -1,0 +1,8 @@
+{
+  "name": "bloco",
+  "private": true,
+  "author": "JP-Redes",
+  "description": "Só a ferramenta de linha de comando do Tauri, que o Gradle também chama.",
+  "scripts": { "tauri": "tauri" },
+  "devDependencies": { "@tauri-apps/cli": "2.13.1" }
+}

@@ -1,0 +1,1185 @@
+{
+ "dados": {
+  "aluno": {
+   "nome": "Maria Souza Lima",
+   "matricula": "2024000001",
+   "curso": "Redes de Computadores",
+   "campus": "Campus Sombrio",
+   "nivel": "Graduação",
+   "status": "Ativo",
+   "entrada": "2025.1",
+   "mc": "8,3912",
+   "ira": "8,3912",
+   "semestre": "2026.2",
+   "integralizado": "51",
+   "ch_pendente": "1080"
+  },
+  "turmas": [
+   {
+    "id": "iot",
+    "nome": "Fundamentos da Internet das Coisas – IoT",
+    "codigo": "2N1234",
+    "dias": "Seg noite",
+    "local": "Laboratório 35",
+    "periodo": "03/08 – 18/12",
+    "cor": 0,
+    "horarios": [
+     {
+      "dias": [
+       1
+      ],
+      "turno": "noite",
+      "aulas": [
+       1,
+       2,
+       3,
+       4
+      ]
+     }
+    ]
+   },
+   {
+    "id": "cab",
+    "nome": "Cabeamento Estruturado",
+    "codigo": "3N1234 · 7N12",
+    "dias": "Ter e Sáb noite",
+    "local": "Laboratório 35",
+    "periodo": "03/08 – 18/12",
+    "cor": 1,
+    "notas": {
+     "u1": "9,1",
+     "u2": "",
+     "rec": "",
+     "resultado": "",
+     "faltas": "0",
+     "situacao": ""
+    },
+    "horarios": [
+     {
+      "dias": [
+       2
+      ],
+      "turno": "noite",
+      "aulas": [
+       1,
+       2,
+       3,
+       4
+      ]
+     },
+     {
+      "dias": [
+       6
+      ],
+      "turno": "noite",
+      "aulas": [
+       1,
+       2
+      ]
+     }
+    ]
+   },
+   {
+    "id": "red",
+    "nome": "Serviços de Redes",
+    "codigo": "4N1234",
+    "dias": "Qua noite",
+    "local": "Laboratório 35",
+    "periodo": "03/08 – 18/12",
+    "cor": 2,
+    "horarios": [
+     {
+      "dias": [
+       3
+      ],
+      "turno": "noite",
+      "aulas": [
+       1,
+       2,
+       3,
+       4
+      ]
+     }
+    ]
+   },
+   {
+    "id": "scr",
+    "nome": "Programação de Scripts",
+    "codigo": "5N1234",
+    "dias": "Qui noite",
+    "local": "Laboratório 35",
+    "periodo": "03/08 – 11/12",
+    "cor": 3,
+    "aviso": {
+     "data": "12/11",
+     "texto": "Novo Tópico de Aula: Não Haverá Aula"
+    },
+    "horarios": [
+     {
+      "dias": [
+       4
+      ],
+      "turno": "noite",
+      "aulas": [
+       1,
+       2,
+       3,
+       4
+      ]
+     }
+    ]
+   },
+   {
+    "id": "web",
+    "nome": "Desenvolvimento Web I",
+    "codigo": "6N1234",
+    "dias": "Sex noite",
+    "local": "Laboratório 35",
+    "periodo": "03/08 – 18/12",
+    "cor": 4,
+    "horarios": [
+     {
+      "dias": [
+       5
+      ],
+      "turno": "noite",
+      "aulas": [
+       1,
+       2,
+       3,
+       4
+      ]
+     }
+    ]
+   }
+  ],
+  "tarefas": [
+   {
+    "id": "t1",
+    "turma_id": "iot",
+    "turma": "Fundamentos da Internet das Coisas – IoT",
+    "tipo": "Tarefa",
+    "nome": "Enviar Arquivo",
+    "prazo": "30/11/2026 23:59"
+   },
+   {
+    "id": "t2",
+    "turma_id": "cab",
+    "turma": "Cabeamento Estruturado",
+    "tipo": "Tarefa",
+    "nome": "Envio do trabalho Final",
+    "prazo": "30/11/2026 23:59"
+   },
+   {
+    "id": "t3",
+    "turma_id": "cab",
+    "turma": "Cabeamento Estruturado",
+    "tipo": "Avaliação",
+    "nome": "Apresentação - Trabalho Final",
+    "prazo": "01/12/2026"
+   },
+   {
+    "id": "t4",
+    "turma_id": "scr",
+    "turma": "Programação de Scripts",
+    "tipo": "Avaliação",
+    "nome": "Avaliação 03",
+    "prazo": "03/12/2026"
+   },
+   {
+    "id": "t5",
+    "turma_id": "web",
+    "turma": "Desenvolvimento Web I",
+    "tipo": "Avaliação",
+    "nome": "Avaliação 02",
+    "prazo": "04/12/2026"
+   }
+  ],
+  "encerradas": [
+   {
+    "id": "gestao-de-projetos-2026-2",
+    "nome": "Gestão de Projetos",
+    "codigo": "2N56 · 5N56",
+    "dias": "Seg e Qui noite",
+    "local": "",
+    "periodo": "03/08 – 14/11",
+    "cor": 5,
+    "encerrada": true,
+    "notas": {
+     "u1": "8,5",
+     "u2": "9,0",
+     "rec": "",
+     "resultado": "8,8",
+     "faltas": "4",
+     "situacao": "APROVADO"
+    },
+    "horarios": [
+     {
+      "dias": [
+       1
+      ],
+      "turno": "noite",
+      "aulas": [
+       5,
+       6
+      ]
+     },
+     {
+      "dias": [
+       4
+      ],
+      "turno": "noite",
+      "aulas": [
+       5,
+       6
+      ]
+     }
+    ]
+   }
+  ],
+  "historico": [
+   {
+    "semestre": "2026.1",
+    "disciplinas": [
+     {
+      "codigo": "RCC1712",
+      "nome": "Administração de Sistemas Operacionais",
+      "notas": {
+       "u1": "9,2",
+       "u2": "9,2",
+       "rec": "",
+       "resultado": "9,2",
+       "faltas": "8",
+       "situacao": "APROVADO"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "detalhes": [
+  {
+   "turma_id": "gestao-de-projetos-2026-2",
+   "professores": [
+    "ANA PAULA MARTINS"
+   ],
+   "andamento": {
+    "ministradas": "36",
+    "total": "36",
+    "pct": "100"
+   },
+   "avaliacoes": {
+    "av1": "8,5",
+    "av2": "9,0",
+    "av3": "",
+    "nota": "8,8",
+    "reposicao": ""
+   },
+   "topicos": [
+    {
+     "titulo": "Encerramento e entrega final",
+     "inicio": "14/11",
+     "fim": "14/11",
+     "itens": [
+      {
+       "titulo": "Modelo_relatorio_final.pdf",
+       "tipo": "arquivo",
+       "arquivo": "C1B2C3D4E5F60001",
+       "descricao": null,
+       "url": null
+      }
+     ]
+    }
+   ],
+   "frequencia": {
+    "presencas": "32",
+    "aulas_registradas": "36",
+    "pct_registradas": "89",
+    "dias": [
+     {
+      "data": "04/08",
+      "situacao": "Presente",
+      "faltas": 0
+     },
+     {
+      "data": "22/09",
+      "situacao": "4 Falta(s)",
+      "faltas": 4
+     }
+    ],
+    "aulas_ch": "36",
+    "pct_ch": "89"
+   }
+  },
+  {
+   "turma_id": "iot",
+   "professores": [
+    "CARLOS ALMEIDA ROCHA"
+   ],
+   "andamento": {
+    "ministradas": "60",
+    "total": "72",
+    "pct": "83"
+   },
+   "avaliacoes": {
+    "av1": "9,5",
+    "av2": "",
+    "av3": "",
+    "nota": "",
+    "reposicao": ""
+   },
+   "frequencia": {
+    "presencas": "56",
+    "aulas_registradas": "60",
+    "pct_registradas": "93",
+    "dias": [
+     {
+      "data": "03/08",
+      "situacao": "Presente",
+      "faltas": 0
+     },
+     {
+      "data": "10/08",
+      "situacao": "4 Falta(s)",
+      "faltas": 4
+     }
+    ],
+    "aulas_ch": "72",
+    "pct_ch": "78"
+   }
+  },
+  {
+   "turma_id": "cab",
+   "professores": [
+    "PROFESSOR EXEMPLO DA SILVA"
+   ],
+   "topicos": [
+    {
+     "titulo": "Introdução ao Cabeamento Estruturado",
+     "inicio": "04/08",
+     "fim": "04/08",
+     "itens": [
+      {
+       "titulo": "Aula 1.1 - Introducao_ao_cabeamento.pdf",
+       "tipo": "arquivo",
+       "arquivo": "A1B2C3D4E5F60001",
+       "descricao": null,
+       "url": null
+      }
+     ]
+    },
+    {
+     "titulo": "Perturbações e Parâmetros Elétricos em Cabeamento",
+     "inicio": "11/08",
+     "fim": "11/08",
+     "itens": [
+      {
+       "titulo": "Aula 2 - Perturbacoes_e_parametros_eletricos.pdf",
+       "tipo": "arquivo",
+       "arquivo": "A1B2C3D4E5F60002",
+       "descricao": null,
+       "url": null
+      },
+      {
+       "titulo": "Aula 2.1 - lista_02.pdf",
+       "tipo": "arquivo",
+       "arquivo": "A1B2C3D4E5F60003",
+       "descricao": null,
+       "url": null
+      }
+     ]
+    },
+    {
+     "titulo": "Cabeamento Metálico e Normas",
+     "inicio": "18/08",
+     "fim": "18/08",
+     "itens": [
+      {
+       "titulo": "Aula 3 - Cabeamento_metalico_e_normas.pdf",
+       "tipo": "arquivo",
+       "arquivo": "A1B2C3D4E5F60004",
+       "descricao": null,
+       "url": null
+      },
+      {
+       "titulo": "Vídeo: Certificação de cabos",
+       "tipo": "video",
+       "url": "https://exemplo.org",
+       "descricao": null,
+       "arquivo": null
+      },
+      {
+       "titulo": "Envio do trabalho Final",
+       "tipo": "tarefa",
+       "descricao": "30/11/2026 às 00:00 até 30/11/2026 às 23:59",
+       "url": null,
+       "arquivo": null
+      }
+     ]
+    }
+   ],
+   "novidades": [
+    {
+     "data": "18/11",
+     "texto": "Novo Tópico de Aula: Desenvolvimento do Trabalho Final"
+    }
+   ],
+   "andamento": {
+    "ministradas": "64",
+    "total": "72",
+    "pct": "89"
+   },
+   "avaliacoes": {
+    "av1": "9,1",
+    "av2": "",
+    "av3": "",
+    "nota": "",
+    "reposicao": ""
+   },
+   "frequencia": {
+    "presencas": "64",
+    "aulas_registradas": "64",
+    "pct_registradas": "100",
+    "dias": [
+     {
+      "data": "04/08",
+      "situacao": "Presente",
+      "faltas": 0
+     }
+    ],
+    "aulas_ch": "72",
+    "pct_ch": "89"
+   }
+  },
+  {
+   "turma_id": "red",
+   "professores": [
+    "MARCOS ANTONIO PEREIRA"
+   ],
+   "novidades": [
+    {
+     "data": "28/10",
+     "texto": "Novo conteúdo adicionado"
+    },
+    {
+     "data": "14/10",
+     "texto": "Novo Tópico de Aula: Viagem Técnica - Aula Extra [Adicional]"
+    },
+    {
+     "data": "19/08",
+     "texto": "Novo Vídeo: Configuração Ambiente de testes"
+    }
+   ],
+   "topicos": [
+    {
+     "titulo": "Introdução",
+     "inicio": "05/08",
+     "fim": "05/08",
+     "itens": [
+      {
+       "titulo": "Aula_01_Introducao.pdf",
+       "tipo": "arquivo",
+       "arquivo": "B1B2C3D4E5F60001",
+       "descricao": null,
+       "url": null
+      }
+     ]
+    },
+    {
+     "titulo": "FTP e SSH",
+     "inicio": "12/08",
+     "fim": "12/08",
+     "itens": [
+      {
+       "titulo": "Aula_2_FTP_SSH_2026.pdf",
+       "tipo": "arquivo",
+       "arquivo": "B1B2C3D4E5F60002",
+       "descricao": null,
+       "url": null
+      }
+     ]
+    },
+    {
+     "titulo": "DHCP",
+     "inicio": "19/08",
+     "fim": "19/08",
+     "itens": [
+      {
+       "titulo": "Aula_3_DHCP_2026.pdf",
+       "tipo": "arquivo",
+       "arquivo": "B1B2C3D4E5F60003",
+       "descricao": null,
+       "url": null
+      },
+      {
+       "titulo": "Video de Apoio",
+       "tipo": "video",
+       "url": "https://exemplo.org",
+       "descricao": null,
+       "arquivo": null
+      },
+      {
+       "titulo": "Configuração Ambiente de testes",
+       "tipo": "link",
+       "url": "https://exemplo.org",
+       "descricao": null,
+       "arquivo": null
+      }
+     ]
+    },
+    {
+     "titulo": "NTP",
+     "inicio": "26/08",
+     "fim": "26/08",
+     "itens": [
+      {
+       "titulo": "aula4-ntp.pdf",
+       "tipo": "arquivo",
+       "arquivo": "B1B2C3D4E5F60004",
+       "descricao": null,
+       "url": null
+      }
+     ]
+    },
+    {
+     "titulo": "Avaliação 03",
+     "inicio": "03/12",
+     "fim": "03/12",
+     "descricao": "Avaliação teórica e sem consulta.\nConteúdo\n- Todo o conteúdo visto até agora.",
+     "itens": []
+    }
+   ],
+   "andamento": {
+    "ministradas": "76",
+    "total": "72",
+    "pct": "106"
+   },
+   "avaliacoes": {
+    "av1": "10,0",
+    "av2": "9,0",
+    "av3": "",
+    "nota": "",
+    "reposicao": ""
+   },
+   "frequencia": {
+    "presencas": "72",
+    "aulas_registradas": "76",
+    "pct_registradas": "100",
+    "dias": [
+     {
+      "data": "21/10",
+      "situacao": "Presente",
+      "faltas": 0
+     },
+     {
+      "data": "28/10",
+      "situacao": "4 Falta(s)",
+      "faltas": 4
+     },
+     {
+      "data": "04/11",
+      "situacao": "Presente",
+      "faltas": 0
+     }
+    ],
+    "aulas_ch": "72",
+    "pct_ch": "100"
+   }
+  },
+  {
+   "turma_id": "scr",
+   "professores": [
+    "ANA PAULA FERREIRA"
+   ],
+   "andamento": {
+    "ministradas": "40",
+    "total": "48",
+    "pct": "83"
+   },
+   "avaliacoes": {
+    "av1": "",
+    "av2": "",
+    "av3": "",
+    "nota": "",
+    "reposicao": ""
+   },
+   "frequencia": {
+    "presencas": "40",
+    "aulas_registradas": "40",
+    "pct_registradas": "100",
+    "dias": [
+     {
+      "data": "06/08",
+      "situacao": "Presente",
+      "faltas": 0
+     }
+    ],
+    "aulas_ch": "48",
+    "pct_ch": "83"
+   }
+  },
+  {
+   "turma_id": "web",
+   "professores": [
+    "RAFAEL COSTA MENDES"
+   ],
+   "andamento": {
+    "ministradas": "60",
+    "total": "72",
+    "pct": "83"
+   },
+   "avaliacoes": {
+    "av1": "",
+    "av2": "",
+    "av3": "",
+    "nota": "",
+    "reposicao": ""
+   },
+   "frequencia": {
+    "presencas": "60",
+    "aulas_registradas": "60",
+    "pct_registradas": "100",
+    "dias": [
+     {
+      "data": "07/08",
+      "situacao": "Presente",
+      "faltas": 0
+     }
+    ],
+    "aulas_ch": "72",
+    "pct_ch": "83"
+   }
+  },
+  {
+   "turma_id": "administracao-de-sistemas-operacionais-2026-1",
+   "professores": [
+    "PROFESSOR EXEMPLO"
+   ],
+   "topicos": [
+    {
+     "titulo": "Apresentação da disciplina",
+     "inicio": "19/02",
+     "fim": "19/02",
+     "itens": [
+      {
+       "titulo": "plano-de-ensino.pdf",
+       "tipo": "arquivo",
+       "arquivo": "A1B2C3D4E5F60009",
+       "descricao": null,
+       "url": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "turma_id": "banco-de-dados-2026-1",
+   "professores": [
+    "PROFESSOR EXEMPLO"
+   ],
+   "topicos": [
+    {
+     "titulo": "Apresentação da disciplina",
+     "inicio": "19/02",
+     "fim": "19/02",
+     "itens": [
+      {
+       "titulo": "plano-de-ensino.pdf",
+       "tipo": "arquivo",
+       "arquivo": "A1B2C3D4E5F60009",
+       "descricao": null,
+       "url": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "turma_id": "redes-de-computadores-2025-2",
+   "professores": [
+    "PROFESSOR EXEMPLO"
+   ],
+   "topicos": [
+    {
+     "titulo": "Apresentação da disciplina",
+     "inicio": "19/02",
+     "fim": "19/02",
+     "itens": [
+      {
+       "titulo": "plano-de-ensino.pdf",
+       "tipo": "arquivo",
+       "arquivo": "A1B2C3D4E5F60009",
+       "descricao": null,
+       "url": null
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "semestres": {
+  "atual": "2026.2",
+  "semestres": [
+   {
+    "semestre": "2026.2",
+    "turmas": [
+     {
+      "id": "iot",
+      "nome": "Fundamentos da Internet das Coisas – IoT",
+      "codigo": "2N1234",
+      "dias": "Seg noite",
+      "local": "Laboratório 35",
+      "periodo": "03/08 – 18/12",
+      "cor": 0,
+      "horarios": [
+       {
+        "dias": [
+         1
+        ],
+        "turno": "noite",
+        "aulas": [
+         1,
+         2,
+         3,
+         4
+        ]
+       }
+      ],
+      "encerrada": false
+     },
+     {
+      "id": "cab",
+      "nome": "Cabeamento Estruturado",
+      "codigo": "3N1234 · 7N12",
+      "dias": "Ter e Sáb noite",
+      "local": "Laboratório 35",
+      "periodo": "03/08 – 18/12",
+      "cor": 1,
+      "notas": {
+       "u1": "9,1",
+       "u2": "",
+       "rec": "",
+       "resultado": "",
+       "faltas": "0",
+       "situacao": ""
+      },
+      "horarios": [
+       {
+        "dias": [
+         2
+        ],
+        "turno": "noite",
+        "aulas": [
+         1,
+         2,
+         3,
+         4
+        ]
+       },
+       {
+        "dias": [
+         6
+        ],
+        "turno": "noite",
+        "aulas": [
+         1,
+         2
+        ]
+       }
+      ],
+      "encerrada": false
+     },
+     {
+      "id": "red",
+      "nome": "Serviços de Redes",
+      "codigo": "4N1234",
+      "dias": "Qua noite",
+      "local": "Laboratório 35",
+      "periodo": "03/08 – 18/12",
+      "cor": 2,
+      "horarios": [
+       {
+        "dias": [
+         3
+        ],
+        "turno": "noite",
+        "aulas": [
+         1,
+         2,
+         3,
+         4
+        ]
+       }
+      ],
+      "encerrada": false
+     },
+     {
+      "id": "scr",
+      "nome": "Programação de Scripts",
+      "codigo": "5N1234",
+      "dias": "Qui noite",
+      "local": "Laboratório 35",
+      "periodo": "03/08 – 11/12",
+      "cor": 3,
+      "aviso": {
+       "data": "12/11",
+       "texto": "Novo Tópico de Aula: Não Haverá Aula"
+      },
+      "horarios": [
+       {
+        "dias": [
+         4
+        ],
+        "turno": "noite",
+        "aulas": [
+         1,
+         2,
+         3,
+         4
+        ]
+       }
+      ],
+      "encerrada": false
+     },
+     {
+      "id": "web",
+      "nome": "Desenvolvimento Web I",
+      "codigo": "6N1234",
+      "dias": "Sex noite",
+      "local": "Laboratório 35",
+      "periodo": "03/08 – 18/12",
+      "cor": 4,
+      "horarios": [
+       {
+        "dias": [
+         5
+        ],
+        "turno": "noite",
+        "aulas": [
+         1,
+         2,
+         3,
+         4
+        ]
+       }
+      ],
+      "encerrada": false
+     },
+     {
+      "id": "gestao-de-projetos-2026-2",
+      "nome": "Gestão de Projetos",
+      "codigo": "2N56 · 5N56",
+      "dias": "Seg e Qui noite",
+      "local": "",
+      "periodo": "03/08 – 14/11",
+      "cor": 5,
+      "encerrada": true,
+      "notas": {
+       "u1": "8,5",
+       "u2": "9,0",
+       "rec": "",
+       "resultado": "8,8",
+       "faltas": "4",
+       "situacao": "APROVADO"
+      },
+      "horarios": [
+       {
+        "dias": [
+         1
+        ],
+        "turno": "noite",
+        "aulas": [
+         5,
+         6
+        ]
+       },
+       {
+        "dias": [
+         4
+        ],
+        "turno": "noite",
+        "aulas": [
+         5,
+         6
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "semestre": "2026.1",
+    "turmas": [
+     {
+      "id": "administracao-de-sistemas-operacionais-2026-1",
+      "nome": "Administração de Sistemas Operacionais",
+      "codigo": "5N1234",
+      "dias": "Qui noite",
+      "local": "",
+      "periodo": "23/02 – 03/07",
+      "cor": 0,
+      "notas": {
+       "u1": "9,2",
+       "u2": "9,2",
+       "rec": "",
+       "resultado": "9,2",
+       "faltas": "8",
+       "situacao": "APROVADO"
+      },
+      "horarios": [
+       {
+        "dias": [
+         4
+        ],
+        "turno": "noite",
+        "aulas": [
+         1,
+         2,
+         3,
+         4
+        ]
+       }
+      ],
+      "encerrada": true
+     },
+     {
+      "id": "banco-de-dados-2026-1",
+      "nome": "Banco de Dados",
+      "codigo": "4N1234 · 7N4",
+      "dias": "Qua e Sáb noite",
+      "local": "",
+      "periodo": "19/02 – 29/05",
+      "cor": 1,
+      "notas": {
+       "u1": "8,0",
+       "u2": "9,5",
+       "rec": "",
+       "resultado": "8,8",
+       "faltas": "4",
+       "situacao": "APROVADO"
+      },
+      "horarios": [
+       {
+        "dias": [
+         3
+        ],
+        "turno": "noite",
+        "aulas": [
+         1,
+         2,
+         3,
+         4
+        ]
+       },
+       {
+        "dias": [
+         6
+        ],
+        "turno": "noite",
+        "aulas": [
+         4
+        ]
+       }
+      ],
+      "encerrada": true
+     }
+    ]
+   },
+   {
+    "semestre": "2025.2",
+    "turmas": [
+     {
+      "id": "redes-de-computadores-2025-2",
+      "nome": "Redes de Computadores",
+      "codigo": "2N1234",
+      "dias": "Seg noite",
+      "local": "",
+      "periodo": "04/08 – 12/12",
+      "cor": 2,
+      "notas": {
+       "u1": "7,5",
+       "u2": "8,0",
+       "rec": "",
+       "resultado": "7,8",
+       "faltas": "6",
+       "situacao": "APROVADO"
+      },
+      "horarios": [
+       {
+        "dias": [
+         1
+        ],
+        "turno": "noite",
+        "aulas": [
+         1,
+         2,
+         3,
+         4
+        ]
+       }
+      ],
+      "encerrada": true
+     }
+    ]
+   }
+  ]
+ },
+ "extras": {
+  "plano": {
+   "metodologia": "A disciplina será desenvolvida por meio de aulas expositivas, atividades práticas em laboratório e trabalho final.",
+   "avaliacao": "Duas provas escritas e um trabalho final com apresentação.",
+   "atendimento": "Terças-feiras, das 17h00 às 18h45.",
+   "cronograma": [
+    {
+     "inicio": "04/08/2026",
+     "fim": "04/08/2026",
+     "descricao": "Introdução ao Cabeamento Estruturado"
+    },
+    {
+     "inicio": "11/08/2026",
+     "fim": "11/08/2026",
+     "descricao": "Perturbações e parâmetros elétricos"
+    },
+    {
+     "inicio": "18/08/2026",
+     "fim": "18/08/2026",
+     "descricao": "Cabeamento metálico e normas"
+    }
+   ],
+   "avaliacoes": [
+    {
+     "data": "29/09/2026",
+     "descricao": "Avaliação 01",
+     "hora": "19h00"
+    },
+    {
+     "data": "03/11/2026",
+     "descricao": "Avaliação 02",
+     "hora": "19h00"
+    }
+   ],
+   "basicas": [
+    {
+     "tipo": "Livro",
+     "descricao": "AUTOR, A. Redes de computadores e a Internet. São Paulo: Pearson, 2006."
+    }
+   ],
+   "complementares": [
+    {
+     "tipo": "Livro",
+     "descricao": "OUTRO, B. Cabling: the complete guide to network wiring. 2010."
+    }
+   ]
+  },
+  "programa": {
+   "componente": "ENG1721 - CABEAMENTO ESTRUTURADO",
+   "carga_horaria": "90 horas",
+   "unidade": "CAMPUS SOMBRIO",
+   "tipo": "DISCIPLINA",
+   "modalidade": "Presencial",
+   "periodo": "2026.2",
+   "ementa": "Conceitos básicos de cabeamento estruturado, normas, meios de transmissão, projeto, certificação e documentação.",
+   "objetivos": "Implementar cabeamento estruturado seguindo as normas vigentes e interpretar relatórios de certificação.",
+   "conteudo": "UNIDADE 1 - Meios de transmissão\n1.1 Cabos metálicos\n1.2 Fibras ópticas\n\nUNIDADE 2 - Normas e projeto\n2.1 Normas ABNT e TIA/EIA"
+  },
+  "avaliacoes": [
+   {
+    "data": "29/09/2026",
+    "descricao": "Avaliação 01",
+    "hora": "19h00"
+   },
+   {
+    "data": "03/11/2026",
+    "descricao": "Avaliação 02",
+    "hora": "19h00"
+   }
+  ],
+  "noticias": [
+   {
+    "titulo": "Viagem técnica confirmada",
+    "data": "03/11/2026"
+   }
+  ],
+  "tarefas": [
+   {
+    "titulo": "Envio do trabalho Final",
+    "periodo": "30/11/2026 00h00 a 30/11/2026 23h59",
+    "nota": true,
+    "envios": 0
+   }
+  ],
+  "participantes": {
+   "docentes": [
+    {
+     "nome": "PROFESSOR EXEMPLO DA SILVA",
+     "departamento": "CAMPUS SOMBRIO",
+     "formacao": "MESTRE",
+     "usuario": null,
+     "email": "prof@exemplo.org",
+     "foto": null
+    }
+   ],
+   "discentes": [
+    {
+     "nome": "MARIA SOUZA LIMA",
+     "curso": "REDES DE COMPUTADORES",
+     "matricula": "2024000001",
+     "usuario": null,
+     "email": "aluno1@exemplo.org",
+     "foto": null
+    },
+    {
+     "nome": "ALUNO EXEMPLO DOIS",
+     "curso": "REDES DE COMPUTADORES",
+     "matricula": "2024000002",
+     "usuario": null,
+     "email": "aluno2@exemplo.org",
+     "foto": null
+    },
+    {
+     "nome": "ALUNA EXEMPLO TRÊS",
+     "curso": "REDES DE COMPUTADORES",
+     "matricula": "2024000003",
+     "usuario": null,
+     "email": "aluno3@exemplo.org",
+     "foto": null
+    }
+   ]
+  }
+ },
+ "pessoais": {
+  "secoes": [
+   {
+    "titulo": "Dados gerais",
+    "campos": [
+     {
+      "rotulo": "Nome",
+      "valor": "MARIA SOUZA LIMA"
+     },
+     {
+      "rotulo": "Matrícula",
+      "valor": "2024000001"
+     }
+    ]
+   },
+   {
+    "titulo": "Documentos",
+    "campos": [
+     {
+      "rotulo": "CPF",
+      "valor": "*********20"
+     }
+    ]
+   },
+   {
+    "titulo": "Endereço",
+    "campos": [
+     {
+      "rotulo": "Bairro",
+      "valor": "Centro"
+     }
+    ]
+   }
+  ]
+ }
+}

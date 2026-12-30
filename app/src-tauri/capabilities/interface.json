@@ -1,0 +1,6 @@
+{
+  "identifier": "interface",
+  "description": "A interface só chama os comandos do app. Nenhuma permissão extra do Tauri.",
+  "windows": ["main"],
+  "permissions": []
+}

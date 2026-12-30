@@ -1,0 +1,10 @@
+/target
+/app/ui/dist
+/app/src-tauri/gen
+node_modules
+*.keystore
+*.jks
+*.b64
+.env
+# páginas reais do SIGAA têm dados pessoais: nunca entram no repositório
+/html-real

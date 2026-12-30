@@ -1,0 +1,19 @@
+name: Relatar um problema
+description: Algo não funciona como esperado
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Nunca cole senhas, cookies, HTML do SIGAA ou capturas com seus dados pessoais.** Troque nomes e notas por exemplos.
+  - type: input
+    id: versao
+    attributes: { label: Versão do Bloco e do Android, description: "A do Bloco aparece no Perfil." }
+    validations: { required: true }
+  - type: textarea
+    id: desc
+    attributes: { label: O que aconteceu e o que era esperado? }
+    validations: { required: true }
+  - type: textarea
+    id: passos
+    attributes: { label: Passos para reproduzir }

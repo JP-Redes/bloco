@@ -1,0 +1,24 @@
+[workspace]
+resolver = "2"
+members = ["crates/sigaa", "crates/nucleo", "app/ui", "app/src-tauri", "app/plugins/aparelho"]
+
+[workspace.package]
+version = "1.0.0"
+authors = ["JP-Redes"]
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/JP-Redes/bloco"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+time = { version = "0.3", features = ["parsing", "formatting", "macros"] }
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1
+
+# A interface vai dentro do APK: menor importa mais que mais rápida.
+[profile.release.package.bloco-ui]
+opt-level = "s"
