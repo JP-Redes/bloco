@@ -43,13 +43,17 @@ pub async fn iniciar(app: AppHandle, n: N<'_>, a: A<'_>) -> Resultado<Inicio> {
 }
 #[tauri::command]
 pub async fn entrar(app: AppHandle, n: N<'_>, a: A<'_>, usuario: String, senha: String, salvar: bool) -> Resultado<()> {
-    n.entrar(&usuario, &senha, salvar).await?;
+    if n.entrar(&usuario, &senha, salvar).await? {
+        let _ = a.limpar_avisos();
+    }
     segundo_plano(&app, &n, &a);
     Ok(())
 }
 #[tauri::command]
 pub async fn entrar_salva(app: AppHandle, n: N<'_>, a: A<'_>) -> Resultado<()> {
-    n.entrar_salva().await?;
+    if n.entrar_salva().await? {
+        let _ = a.limpar_avisos();
+    }
     segundo_plano(&app, &n, &a);
     Ok(())
 }
@@ -61,7 +65,7 @@ pub async fn esquecer_senha(n: N<'_>) -> Resultado<()> {
 pub async fn sair(app: AppHandle, n: N<'_>, a: A<'_>) -> Resultado<()> {
     n.sair();
     segundo_plano(&app, &n, &a);
-    let _ = a.agendar(&[]);
+    let _ = a.limpar_avisos();
     Ok(())
 }
 

@@ -16,6 +16,8 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use time::macros::date;
 
+const MINUTO: Duration = Duration::from_secs(60);
+
 #[derive(Default)]
 struct Mem(Mutex<Option<String>>);
 impl Cofre for Mem {
@@ -51,7 +53,7 @@ impl Drop for Pasta {
     }
 }
 
-fn abrir(p: &Pasta, base: &str, cofre: Arc<Mem>) -> Nucleo {
+fn abrir(p: &Pasta, base: &str, cofre: Arc<dyn Cofre>) -> Nucleo {
     let t = Duration::from_secs(5);
     let c = Config {
         base: base.into(),
@@ -300,10 +302,10 @@ async fn segundo_plano_so_com_senha_salva() {
     n.entrar("maria", "certa", true).await.unwrap();
     n.gravar_preferencias(&pref).unwrap();
     n.dados().await.unwrap();
-    assert!(n.verificar().await.unwrap().is_empty(), "2 faltas de 18");
+    assert!(n.verificar(MINUTO).await.unwrap().is_empty(), "2 faltas de 18");
     n.sair();
     let antes = e.lock().unwrap().pedidos.len();
-    assert!(n.verificar().await.unwrap().is_empty());
+    assert!(n.verificar(MINUTO).await.unwrap().is_empty());
     assert_eq!(e.lock().unwrap().pedidos.len(), antes, "depois de sair não consulta nada");
 }
 
@@ -335,4 +337,116 @@ async fn so_a_foto_do_aluno_fica_no_aparelho() {
 
     n.sair();
     assert!(!arquivo.exists(), "sair apaga a foto");
+}
+
+#[tokio::test]
+async fn sair_durante_o_login_nao_reabre_a_conta() {
+    let (p, _b, e, m, n) = pronto().await;
+    n.entrar("maria", "certa", false).await.unwrap();
+    e.lock().unwrap().demora_ms = 200;
+    let n = Arc::new(n);
+    let a = n.clone();
+    let h = tokio::spawn(async move { a.entrar("maria", "certa", true).await });
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    n.sair();
+    assert_eq!(h.await.unwrap().unwrap_err().tipo, TipoErro::Cancelado);
+    assert!(!n.iniciar().conta && !p.0.join("dados/conta.json").exists());
+    assert!(m.0.lock().unwrap().is_none(), "a senha também não fica");
+
+    // o mesmo com a senha salva; ela já estava no aparelho e continua
+    e.lock().unwrap().demora_ms = 0;
+    n.entrar("maria", "certa", true).await.unwrap();
+    e.lock().unwrap().demora_ms = 200;
+    let a = n.clone();
+    let h = tokio::spawn(async move { a.entrar_salva().await });
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    n.sair();
+    assert_eq!(h.await.unwrap().unwrap_err().tipo, TipoErro::Cancelado);
+    assert!(!n.iniciar().conta && m.0.lock().unwrap().is_some());
+}
+
+/// Cofre que não consegue gravar.
+struct Quebrado;
+impl Cofre for Quebrado {
+    fn guardar(&self, _v: &str) -> Resultado<()> {
+        Err(sigaa::erro::Erro::novo(TipoErro::Outro, "cofre"))
+    }
+    fn ler(&self) -> Resultado<Option<String>> {
+        Ok(None)
+    }
+    fn apagar(&self) -> Resultado<()> {
+        Ok(())
+    }
+}
+
+#[tokio::test]
+async fn senha_que_nao_salva_nao_troca_a_conta() {
+    let (b, _e) = subir().await;
+    let p = Pasta::nova();
+    let n = abrir(&p, &b, Arc::new(Quebrado));
+    assert!(n.entrar("maria", "certa", false).await.unwrap(), "conta nova");
+    assert!(!n.entrar("maria", "certa", false).await.unwrap(), "a mesma conta");
+    let conta = std::fs::read(p.0.join("dados/conta.json")).unwrap();
+    assert!(n.entrar("joana", "certa", true).await.is_err());
+    assert_eq!(std::fs::read(p.0.join("dados/conta.json")).unwrap(), conta);
+    assert!(n.dados().await.is_ok(), "a sessão de antes continua");
+}
+
+/// A verificação com o app fechado usa outro `Nucleo` na mesma pasta: sair na tela precisa valer para os dois.
+#[tokio::test]
+async fn sair_vale_para_a_verificacao_em_andamento() {
+    for outra_conta in [false, true] {
+        let (p, b, e, m, tela) = pronto().await;
+        tela.entrar("maria", "certa", true).await.unwrap();
+        tela.gravar_preferencias(&Preferencias { avisar_faltas: true, avisar_sala: true, ..Default::default() })
+            .unwrap();
+        tela.dados().await.unwrap();
+        e.lock().unwrap().sala = Some("Lab 9".into());
+        let fundo = abrir(&p, &b, m.clone());
+        e.lock().unwrap().demora_ms = 60;
+        let h = tokio::spawn(async move { fundo.verificar(MINUTO).await });
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        tela.sair();
+        if outra_conta {
+            tela.entrar("joana", "certa", false).await.unwrap();
+        }
+        assert_eq!(h.await.unwrap().unwrap_err().tipo, TipoErro::Cancelado, "nenhum aviso");
+        for nome in ["guardado.json", "avisado.json"] {
+            assert!(!p.0.join("dados").join(nome).exists(), "{nome} voltou");
+        }
+        assert!(abrir(&p, &b, m.clone()).iniciar().guardado.is_none());
+    }
+}
+
+#[tokio::test]
+async fn copia_local_de_outra_conta_nao_e_mostrada() {
+    let (p, b, _e, m, n) = pronto().await;
+    n.entrar("maria", "certa", false).await.unwrap();
+    n.dados().await.unwrap();
+    let copia = p.0.join("dados/guardado.json");
+    let da_maria = std::fs::read(&copia).unwrap();
+    // a 1.0.0 gravava sem dizer de quem era
+    let v: serde_json::Value = serde_json::from_slice(&da_maria).unwrap();
+    std::fs::write(&copia, v["guardado"].to_string()).unwrap();
+    assert_eq!(abrir(&p, &b, m.clone()).iniciar().guardado.unwrap().dados.turmas.len(), 2);
+
+    n.entrar("joana", "certa", false).await.unwrap();
+    std::fs::write(&copia, da_maria).unwrap();
+    let i = abrir(&p, &b, m.clone()).iniciar();
+    assert!(i.conta && i.guardado.is_none());
+}
+
+#[tokio::test]
+async fn turma_que_falha_nao_perde_a_mudanca_de_sala() {
+    let (_p, _b, e, _m, n) = pronto().await;
+    n.entrar("maria", "certa", true).await.unwrap();
+    n.gravar_preferencias(&Preferencias { avisar_faltas: true, avisar_sala: true, ..Default::default() }).unwrap();
+    n.dados().await.unwrap();
+    e.lock().unwrap().sala = Some("Lab 9".into());
+    // o prazo acaba depois da lista de turmas e antes dos detalhes
+    e.lock().unwrap().demora_ms = 150;
+    let v = n.verificar(Duration::from_millis(1500)).await.unwrap();
+    assert_eq!(v.iter().filter(|x| x.titulo == "Mudança de sala").count(), 2, "{v:?}");
+    e.lock().unwrap().demora_ms = 0;
+    assert!(n.verificar(MINUTO).await.unwrap().is_empty(), "não repete");
 }

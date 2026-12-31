@@ -15,7 +15,7 @@ Não há servidor do projeto, estatística de uso nem relatório automático de 
 - Com "Salvar senha", é cifrada com AES-256-GCM. A chave fica no Android Keystore e não sai do aparelho.
 - Se o SIGAA recusar, ela é apagada. Nada tenta de novo sozinho.
 - Cinco recusas em 15 minutos travam novas tentativas no aparelho por um tempo.
-- "Sair da conta" apaga os dados do SIGAA e os arquivos baixados. A senha salva continua cifrada no aparelho, para "Entrar como"; "Apagar a senha salva", na tela de login, a remove.
+- "Sair da conta" apaga os dados do SIGAA, os arquivos baixados e as notificações, e para a verificação que estiver em andamento. A senha salva continua cifrada no aparelho, para "Entrar como"; "Apagar a senha salva", na tela de login, a remove.
 
 ## Conexão
 
@@ -27,6 +27,7 @@ Não há servidor do projeto, estatística de uso nem relatório automático de 
 
 - Roda numa WebView com política de conteúdo que não permite acesso à internet. Tudo passa por comandos fixos em Rust.
 - Texto do SIGAA entra como texto. O comprovante de matrícula é impresso em outra WebView, sem JavaScript, sem rede e sem acesso a arquivos.
+- As notificações citam matéria, sala, prazo e faltas (nunca nota). Não aparecem na tela bloqueada.
 - Links de professores abrem no navegador, e só `http` e `https`.
 
 ## O que fica no aparelho

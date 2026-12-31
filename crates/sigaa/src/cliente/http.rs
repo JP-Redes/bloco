@@ -3,7 +3,7 @@
 //! "Clicar" num link do SIGAA é reenviar o formulário da página com os campos escondidos mais o par do `onclick`
 //! (`jsfcljs`), ou `jscook_action` no menu do portal. Por isso toda navegação parte do HTML da página anterior.
 use crate::erro::{Erro, Resultado, TipoErro};
-use crate::html::{carregar, decodificar, limpa, re, sel, texto, url_do_sigaa};
+use crate::html::{carregar, decodificar, limpa, mais_proximo, re, sel, texto, url_do_sigaa};
 use reqwest::header::{COOKIE, HeaderValue, LOCATION, SET_COOKIE};
 use reqwest::{Client, Response};
 use std::collections::BTreeMap;
@@ -67,8 +67,12 @@ fn traduzir(e: reqwest::Error) -> Erro {
 fn tem_menu_aluno(html: &str) -> bool {
     re!(r"(?i)Menu Discente|form_menu_discente").is_match(html)
 }
+/// As páginas de dentro do SIGAA são JSF e trazem o `ViewState`; a tela de login, não. Sem isso, um professor que
+/// escrevesse "Entrar no Sistema" num tópico faria a turma parecer sessão expirada.
 fn tela_de_login(html: &str) -> bool {
-    re!(r"(?i)logar\.do|user\.login|verTelaLogin|Entrar no Sistema").is_match(html) && !tem_menu_aluno(html)
+    re!(r"(?i)logar\.do|user\.login|verTelaLogin|Entrar no Sistema").is_match(html)
+        && !html.contains("javax.faces.ViewState")
+        && !tem_menu_aluno(html)
 }
 
 /// Lê o corpo com limite de tamanho.
@@ -132,10 +136,14 @@ fn formulario_do_link(html: &str, onclick: &str, padrao: &str) -> Resultado<(Str
     Ok((form.value().attr("action").unwrap_or(padrao).to_string(), campos))
 }
 
-/// Link pelo texto exato: o `onclick` dele.
+/// Link pelo texto exato: o `onclick` dele. O do menu da turma vale mais que um igual escrito pelo professor.
 fn onclick_de(html: &str, rotulo: &str) -> Resultado<Option<String>> {
     let doc = carregar(html)?;
-    let a = doc.select(sel!("a")).find(|a| texto(*a) == rotulo);
+    let links: Vec<_> = doc.select(sel!("a[onclick]")).filter(|a| texto(*a) == rotulo).collect();
+    let do_menu = |a: &&scraper::ElementRef| {
+        a.select(sel!(".itemMenu")).next().is_some() || mais_proximo(**a, sel!(".itemMenu")).is_some()
+    };
+    let a = links.iter().find(do_menu).or(links.first());
     Ok(a.and_then(|a| a.value().attr("onclick")).map(str::to_string))
 }
 
@@ -150,7 +158,7 @@ fn formulario_do_menu(portal: &str, bean: &str) -> Resultado<(String, Campos)> {
     let form = doc
         .select(sel!(r#"input[name="menu:form_menu_discente"]"#))
         .next()
-        .and_then(|i| crate::html::mais_proximo(i, sel!("form")))
+        .and_then(|i| mais_proximo(i, sel!("form")))
         .ok_or_else(Erro::formato)?;
     let mut campos = escondidos(form);
     por(&mut campos, "jscook_action", &acao);

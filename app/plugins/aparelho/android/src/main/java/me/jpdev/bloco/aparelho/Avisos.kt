@@ -23,6 +23,25 @@ object Avisos {
     private const val CANAL = "avisos"
     private const val GUARDADOS = "lembretes"
 
+    /** Muda quando os avisos de uma conta são limpos: o que foi lido antes disso não é mais mostrado. */
+    private var vez = 0
+
+    @Synchronized
+    fun vezAtual() = vez
+
+    /** Ao sair ou trocar de conta: some o que está na barra e o que estava agendado. */
+    @Synchronized
+    fun limpar(c: Context) {
+        vez++
+        agendar(c, JSONArray())
+        NotificationManagerCompat.from(c).cancelAll()
+    }
+
+    @Synchronized
+    fun mostrarSe(vez: Int, c: Context, id: Int, titulo: String, texto: String) {
+        if (vez == this.vez) mostrar(c, id, titulo, texto)
+    }
+
     fun permitido(c: Context): Boolean =
         Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(c, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
@@ -39,8 +58,8 @@ object Avisos {
             .setContentTitle(titulo)
             .setContentText(texto.replace("\n", ", "))
             .setStyle(NotificationCompat.BigTextStyle().bigText(texto))
-            // na tela bloqueada aparece só que há um aviso
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            // fora da tela bloqueada: PRIVATE mostraria matéria, sala e faltas em celulares que exibem tudo ali
+            .setVisibility(NotificationCompat.VISIBILITY_SECRET)
             .setContentIntent(abrir)
             .setAutoCancel(true)
             .build()

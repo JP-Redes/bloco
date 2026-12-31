@@ -323,6 +323,12 @@ class AparelhoPlugin(activity: Activity) : Plugin(activity) {
     }
 
     @Command
+    fun limparAvisos(invoke: Invoke) = fazer(invoke) {
+        Avisos.limpar(atual)
+        null
+    }
+
+    @Command
     fun segundoPlano(invoke: Invoke) = fazer(invoke) {
         val a = invoke.parseArgs(SegundoPlanoArgs::class.java)
         Verificacao.ligar(atual, a.ligar, a.pasta, a.cache, a.versao)

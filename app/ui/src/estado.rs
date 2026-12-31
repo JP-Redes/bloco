@@ -215,17 +215,7 @@ impl App {
             return;
         }
         spawn_local(async move {
-            if let Ok(i) = ponte::iniciar().await {
-                s.versao.set(i.versao);
-                s.preferencias.set(i.preferencias);
-                s.salva.set(i.salva);
-                s.pessoal.set(i.pessoal);
-                if i.conta {
-                    s.guardado.set(i.guardado);
-                    s.trocar(Rota::Hoje);
-                    s.atualizar(false);
-                }
-            }
+            s.abrir_conta().await;
             s.ver_situacao();
             if let Ok(n) = ponte::novidades(true).await
                 && !n.is_empty()
@@ -235,6 +225,24 @@ impl App {
             }
             s.ver_versao();
         });
+    }
+    /// Mostra a conta que está aberta no aparelho, se houver. Se o aluno entrou na demonstração ou saiu enquanto a
+    /// resposta não vinha, ela não toma o lugar do que ele escolheu.
+    async fn abrir_conta(self) {
+        let vez = self.vez.get_value();
+        let Ok(i) = ponte::iniciar().await else { return };
+        self.versao.set(i.versao);
+        self.preferencias.set(i.preferencias);
+        self.salva.set(i.salva);
+        if !self.vale(vez) {
+            return;
+        }
+        self.pessoal.set(i.pessoal);
+        if i.conta {
+            self.guardado.set(i.guardado);
+            self.trocar(Rota::Hoje);
+            self.atualizar(false);
+        }
     }
     /// Quando o app volta para a frente.
     pub fn voltou_ao_app(&self) {
@@ -337,16 +345,8 @@ impl App {
         self.demo.set(false);
         self.agora.set(util::agora());
         self.dia.set(util::agora().0);
-        spawn_local(async move {
-            // outra conta pode ter marcações próprias; a mesma conta reaproveita a cópia local
-            if let Ok(i) = ponte::iniciar().await {
-                s.salva.set(i.salva);
-                s.pessoal.set(i.pessoal);
-                s.guardado.set(i.guardado);
-            }
-            s.trocar(Rota::Hoje);
-            s.atualizar(false);
-        });
+        // outra conta pode ter marcações próprias; a mesma conta reaproveita a cópia local
+        spawn_local(s.abrir_conta());
     }
     pub fn sair(&self) {
         let s = *self;
@@ -358,7 +358,10 @@ impl App {
         self.trocar(Rota::Inicio);
         if ponte::nativo() {
             spawn_local(async move {
-                if !era_demo && let Err(e) = ponte::sair().await {
+                if era_demo {
+                    // a demonstração pode ter sido aberta por cima de uma conta: ela volta, em vez de parecer encerrada
+                    s.abrir_conta().await;
+                } else if let Err(e) = ponte::sair().await {
                     s.avisar(e.mensagem);
                 }
                 s.ver_situacao();
@@ -373,7 +376,9 @@ impl App {
         match e.tipo {
             TipoErro::SessaoExpirada | TipoErro::Credenciais => {
                 if self.folha.get_untracked().is_none() {
-                    self.salva.set(None);
+                    if e.tipo == TipoErro::Credenciais {
+                        self.salva.set(None); // recusada: já foi apagada do aparelho. Na sessão expirada ela continua lá
+                    }
                     self.avisar(e.mensagem.clone());
                     self.abrir_folha(Folha::Login);
                 }

@@ -30,7 +30,7 @@ fn verificar(pasta: String, cache: String, versao: String, credencial: String) -
     let avisos = rt.block_on(async move {
         let n = Nucleo::novo(Config::nova(pasta.into(), cache.into(), &versao), c).ok()?;
         // o Android encerra o trabalho aos 10 minutos
-        tokio::time::timeout(Duration::from_secs(8 * 60), n.verificar()).await.ok()?.ok()
+        n.verificar(Duration::from_secs(8 * 60)).await.ok()
     });
     (matches!(cofre.ler(), Ok(None)), avisos.unwrap_or_default())
 }

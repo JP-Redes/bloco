@@ -75,8 +75,7 @@ pub fn ler_novidades(html: &str) -> Resultado<Vec<Novidade>> {
         .iter()
         .enumerate()
         .map(|(i, ini)| limpa(&bloco[*ini..cortes.get(i + 1).copied().unwrap_or(bloco.len())]))
-        .filter(|x| x.len() > 6)
-        .map(|x| Novidade { data: x[..5].to_string(), texto: x[6..].to_string() })
+        .filter_map(|x| x.split_once(' ').map(|(d, t)| Novidade { data: d.into(), texto: t.into() }))
         .collect())
 }
 

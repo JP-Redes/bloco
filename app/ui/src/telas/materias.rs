@@ -27,8 +27,12 @@ pub fn Materias() -> impl IntoView {
                 1 => "resta 1 falta".into(),
                 r => format!("restam {r} faltas"),
             };
-            view! {
+            // um número absurdo vindo do SIGAA não pode virar milhões de quadradinhos
+            let barra = (lim <= 100).then(|| view! {
                 <div class="mini" aria-hidden="true">{(0..lim).map(|i| view! { <i class:x=i < f></i> }).collect_view()}</div>
+            });
+            view! {
+                {barra}
                 <small>{texto}</small>
             }
         });

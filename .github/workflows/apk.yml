@@ -16,6 +16,8 @@ jobs:
     name: Compilar (sem assinatura)
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      sha256: ${{ steps.apk.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -42,6 +44,7 @@ jobs:
         working-directory: app
         run: npm run tauri -- android build --apk --target aarch64 --target armv7 --ci
       - name: Conferir o APK
+        id: apk
         run: |
           APK=$(find app/src-tauri/gen/android/app/build/outputs/apk -name '*release*.apk' | head -1)
           test -n "$APK"
@@ -59,6 +62,7 @@ jobs:
           grep -E "usesCleartextTraffic.*=false" "$RUNNER_TEMP/manifesto.txt"
           if grep -qE "debuggable.*=true" "$RUNNER_TEMP/manifesto.txt"; then echo "::error::APK de depuração"; exit 1; fi
           ls -l saida
+          echo "sha256=$(sha256sum saida/bloco-sem-assinatura.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: sem-assinatura, path: saida/bloco-sem-assinatura.apk, retention-days: 3 }
 
@@ -73,6 +77,7 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - run: rustup toolchain install stable --profile minimal -t wasm32-unknown-unknown -t aarch64-linux-android -t armv7-linux-androideabi -t i686-linux-android -t x86_64-linux-android && rustup default stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
       - run: ferramentas/trunk.sh "$RUNNER_TEMP/bin" && echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - run: echo "NDK_HOME=${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}" >> "$GITHUB_ENV"
       - run: ferramentas/android.sh
@@ -118,10 +123,19 @@ jobs:
       actions: read # baixar o APK compilado no job anterior
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - name: A tag aponta para um commit da main
+        run: |
+          git fetch -q origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD || { echo "::error::Este commit não está na main."; exit 1; }
       - name: Baixar o APK compilado
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name sem-assinatura --dir entrada
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA256: ${{ needs.compilar.outputs.sha256 }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name sem-assinatura --dir entrada
+          # outro job poderia trocar o arquivo: assina só o que o job de compilação gerou
+          test -n "$SHA256" && echo "$SHA256  entrada/bloco-sem-assinatura.apk" | sha256sum --check
       - name: Assinar com a chave do projeto
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}

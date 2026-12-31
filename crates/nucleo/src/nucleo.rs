@@ -9,10 +9,10 @@ use sigaa::cliente::{Documento, Foto, Prazos, Sessao, TipoDocumento, cliente_htt
 use sigaa::contrato::*;
 use sigaa::erro::{Erro, Resultado, TipoErro};
 use sigaa::tipos::*;
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::future::Future;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, LazyLock, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 use time::{Date, OffsetDateTime};
 
@@ -65,6 +65,18 @@ struct Credencial {
 struct Conta {
     id: String,
 }
+/// A cópia local com o dono: a de uma conta nunca é mostrada em outra.
+#[derive(Serialize, Deserialize)]
+struct Salvo<G> {
+    conta: String,
+    guardado: G,
+}
+fn ler_guardado(p: &Path, conta: &str) -> Option<Guardado> {
+    match disco::ler::<Salvo<Guardado>>(p) {
+        Some(s) => (s.conta == conta).then_some(s.guardado),
+        None => disco::ler(p), // a versão 1.0.0 não gravava o dono
+    }
+}
 /// O que o app precisa lembrar sobre o SIGAA e a versão. Nada do aluno.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -77,12 +89,25 @@ struct Memoria {
     novidades_vistas: String,
 }
 
+/// Muda ao entrar e ao sair: resposta de uma conta anterior é descartada. É uma só por pasta, porque a verificação com
+/// o app fechado usa outro `Nucleo` no mesmo processo. Quem grava dados do aluno segura esta trava.
+type Geracao = Arc<Mutex<u64>>;
+fn geracao_da_pasta(p: &Path) -> Geracao {
+    static TODAS: LazyLock<Mutex<HashMap<PathBuf, Geracao>>> = LazyLock::new(Default::default);
+    TODAS.lock().unwrap_or_else(|x| x.into_inner()).entry(p.into()).or_default().clone()
+}
+fn travar(g: &Geracao) -> MutexGuard<'_, u64> {
+    g.lock().unwrap_or_else(|x| x.into_inner())
+}
+
 #[derive(Default)]
 struct Estado {
     conta: Option<String>,
     sessao: Option<Arc<Sessao>>,
-    /// Muda ao entrar e ao sair: resposta de uma conta anterior é descartada.
+    /// Geração em que esta conta foi aberta.
     geracao: u64,
+    /// Quantas vezes o aluno saiu: um login que termina depois disso é descartado.
+    saidas: u64,
     guardado: Option<Guardado>,
     situacao: Situacao,
     /// Senhas recusadas há pouco.
@@ -94,6 +119,8 @@ pub struct Nucleo {
     http: Client,
     gh: Client,
     cofre: Arc<dyn Cofre>,
+    /// Trava sempre antes de `e`.
+    geracao: Geracao,
     e: Mutex<Estado>,
     /// Um login por vez.
     entrada: tokio::sync::Mutex<()>,
@@ -128,21 +155,32 @@ fn trocou() -> Erro {
 
 impl Nucleo {
     pub fn novo(c: Config, cofre: Arc<dyn Cofre>) -> Resultado<Self> {
-        let conta = disco::ler::<Conta>(&c.pasta.join("conta.json")).map(|x| x.id);
-        let guardado = conta.as_ref().and_then(|_| disco::ler(&c.pasta.join("guardado.json")));
+        let geracao = geracao_da_pasta(&c.pasta);
+        let e = {
+            let g = travar(&geracao);
+            let conta = disco::ler::<Conta>(&c.pasta.join("conta.json")).map(|x| x.id);
+            let guardado = conta.as_ref().and_then(|x| ler_guardado(&c.pasta.join("guardado.json"), x));
+            Estado { conta, guardado, geracao: *g, ..Default::default() }
+        };
         arquivos::limpar(&c.cache.join("arquivos"), false);
         Ok(Self {
             http: cliente_http(c.permitir_http)?,
             gh: github::cliente()?,
             c,
             cofre,
-            e: Mutex::new(Estado { conta, guardado, ..Default::default() }),
+            geracao,
+            e: Mutex::new(e),
             entrada: Default::default(),
         })
     }
 
     fn e(&self) -> MutexGuard<'_, Estado> {
         self.e.lock().unwrap_or_else(|x| x.into_inner())
+    }
+    /// Segura a conta como está, ou recusa se ela mudou. Enquanto isto existir, ninguém entra nem sai.
+    fn ainda(&self, geracao: u64) -> Resultado<MutexGuard<'_, u64>> {
+        let g = travar(&self.geracao);
+        if *g == geracao { Ok(g) } else { Err(trocou()) }
     }
     fn credencial(&self) -> Option<Credencial> {
         serde_json::from_str(&self.cofre.ler().ok()??).ok()
@@ -176,33 +214,47 @@ impl Nucleo {
 
     // ---------------------------------------------------------------- conta
 
-    pub async fn entrar(&self, usuario: &str, senha: &str, salvar: bool) -> Resultado<()> {
+    /// `true`: é outra conta, e o que o aparelho mostrava da anterior precisa sair.
+    pub async fn entrar(&self, usuario: &str, senha: &str, salvar: bool) -> Resultado<bool> {
         let usuario = usuario.trim();
         let formato = !usuario.is_empty() && usuario.len() <= 60 && !senha.is_empty() && senha.len() <= 200;
         if !formato || usuario.chars().any(|c| c.is_whitespace() || c.is_control()) {
             return Err(Erro::novo(TipoErro::Credenciais, "Confira o usuário e a senha."));
         }
+        let saidas = self.e().saidas;
         let _vez = self.entrada.lock().await;
         self.pode_tentar()?;
         let s = self.abrir_sessao(usuario, senha).await?;
-        self.assumir(usuario, s)?;
-        if salvar {
-            let c = Credencial { usuario: usuario.into(), senha: senha.into() };
-            self.cofre.guardar(&serde_json::to_string(&c).unwrap_or_default())?;
-        } else {
-            self.cofre.apagar()?;
+        // a senha primeiro: se o cofre falhar, a conta aberta continua sendo a de antes
+        let antes = self.cofre.ler().ok().flatten();
+        let c = Credencial { usuario: usuario.into(), senha: senha.into() };
+        let cofre = match salvar {
+            true => self.cofre.guardar(&serde_json::to_string(&c).unwrap_or_default()),
+            false => self.cofre.apagar(),
+        };
+        if let Err(x) = cofre {
+            s.encerrar();
+            return Err(x);
         }
-        Ok(())
+        let r = self.assumir(usuario, s, saidas);
+        if r.is_err() {
+            let _ = match antes {
+                Some(v) => self.cofre.guardar(&v),
+                None => self.cofre.apagar(),
+            };
+        }
+        r
     }
 
-    /// Entra com a senha salva no aparelho.
-    pub async fn entrar_salva(&self) -> Resultado<()> {
+    /// Entra com a senha salva no aparelho. Responde como `entrar`.
+    pub async fn entrar_salva(&self) -> Resultado<bool> {
+        let saidas = self.e().saidas;
         let _vez = self.entrada.lock().await;
         let c =
             self.credencial().ok_or_else(|| Erro::novo(TipoErro::Credenciais, "Não há senha salva neste aparelho."))?;
         self.pode_tentar()?;
         let s = self.abrir_com_salva(&c).await?;
-        self.assumir(&c.usuario, s)
+        self.assumir(&c.usuario, s, saidas)
     }
 
     pub fn esquecer_senha(&self) -> Resultado<()> {
@@ -243,19 +295,30 @@ impl Nucleo {
         r
     }
 
-    fn assumir(&self, usuario: &str, s: Sessao) -> Resultado<()> {
+    fn assumir(&self, usuario: &str, s: Sessao, saidas: u64) -> Resultado<bool> {
         let id = id_da_conta(usuario);
+        let mut g = travar(&self.geracao);
         let mut e = self.e();
+        let outra = e.conta.as_ref() != Some(&id);
+        let pode = match (e.saidas == saidas, outra) {
+            (false, _) => Err(trocou()),
+            (true, true) => disco::gravar(&self.arquivo("conta.json"), &Conta { id: id.clone() }),
+            (true, false) => Ok(()),
+        };
+        if let Err(x) = pode {
+            s.encerrar();
+            return Err(x);
+        }
+        if outra {
+            self.apagar_leitura(&mut e);
+            e.conta = Some(id);
+        }
         if let Some(v) = e.sessao.replace(Arc::new(s)) {
             v.encerrar();
         }
-        e.geracao += 1;
-        if e.conta.as_ref() != Some(&id) {
-            self.apagar_leitura(&mut e);
-            disco::gravar(&self.arquivo("conta.json"), &Conta { id: id.clone() })?;
-            e.conta = Some(id);
-        }
-        Ok(())
+        *g += 1;
+        e.geracao = *g;
+        Ok(outra)
     }
     fn apagar_leitura(&self, e: &mut Estado) {
         e.guardado = None;
@@ -267,8 +330,11 @@ impl Nucleo {
 
     /// Para o que está em andamento e apaga a leitura do SIGAA. As marcações do aluno ficam.
     pub fn sair(&self) {
+        let mut g = travar(&self.geracao);
         let mut e = self.e();
-        e.geracao += 1;
+        *g += 1;
+        e.geracao = *g;
+        e.saidas += 1;
         if let Some(s) = e.sessao.take() {
             s.encerrar();
         }
@@ -280,8 +346,9 @@ impl Nucleo {
     /// Sessão aberta, ou uma nova com a senha salva. `falhou`: a que o SIGAA acabou de recusar.
     async fn sessao(&self, geracao: u64, falhou: Option<&Arc<Sessao>>) -> Resultado<Arc<Sessao>> {
         let aberta = || -> Resultado<Option<Arc<Sessao>>> {
+            let _g = self.ainda(geracao)?;
             let e = self.e();
-            if e.geracao != geracao || e.conta.is_none() {
+            if e.conta.is_none() {
                 return Err(trocou());
             }
             Ok(e.sessao.clone().filter(|s| falhou.is_none_or(|f| !Arc::ptr_eq(f, s))))
@@ -299,12 +366,8 @@ impl Nucleo {
             self.credencial().filter(|c| Some(id_da_conta(&c.usuario)) == conta).ok_or_else(Erro::sessao_expirada)?;
         self.pode_tentar()?;
         let s = Arc::new(self.abrir_com_salva(&c).await?);
-        let mut e = self.e();
-        if e.geracao != geracao {
-            s.encerrar();
-            return Err(trocou());
-        }
-        e.sessao = Some(s.clone());
+        let _g = self.ainda(geracao).inspect_err(|_| s.encerrar())?;
+        self.e().sessao = Some(s.clone());
         Ok(s)
     }
 
@@ -316,9 +379,7 @@ impl Nucleo {
         if r.as_ref().is_err_and(|x| x.tipo == TipoErro::SessaoExpirada) {
             r = f(self.sessao(g, Some(&s)).await?).await;
         }
-        if self.e().geracao != g {
-            return Err(trocou());
-        }
+        drop(self.ainda(g)?);
         r.map(|v| (g, v))
     }
 
@@ -326,14 +387,13 @@ impl Nucleo {
 
     /// Muda a cópia local, se a conta ainda for a mesma.
     fn guardar(&self, geracao: u64, f: impl FnOnce(&mut Guardado)) -> Resultado<()> {
+        let _g = self.ainda(geracao)?;
         let mut e = self.e();
-        if e.geracao != geracao {
-            return Err(trocou());
-        }
-        let g = e.guardado.get_or_insert_default();
-        f(g);
+        let conta = e.conta.clone().ok_or_else(trocou)?;
+        let guardado = e.guardado.get_or_insert_default();
+        f(guardado);
         // sem espaço no aparelho, por exemplo: o app segue com o que está na memória
-        let _ = disco::gravar(&self.arquivo("guardado.json"), g);
+        let _ = disco::gravar(&self.arquivo("guardado.json"), &Salvo { conta, guardado });
         Ok(())
     }
 
@@ -417,10 +477,8 @@ impl Nucleo {
             })
             .await?;
         // com a trava: sair apaga o arquivo, e uma resposta atrasada não pode recriá-lo
+        let _g = self.ainda(g)?;
         let e = self.e();
-        if e.geracao != g {
-            return Err(trocou());
-        }
         if self.foto_do_aluno(&e, &id) {
             // sem espaço no aparelho: busca de novo na próxima vez
             let _ = disco::gravar_bytes(&self.arquivo("foto.bin"), &foto_para_salvar(&id, &x));
@@ -438,10 +496,7 @@ impl Nucleo {
         let unico = OffsetDateTime::now_utc().unix_timestamp_nanos();
         let pasta = self.c.cache.join("arquivos").join(unico.to_string());
         // com a trava: sair apaga a pasta, e um download atrasado não pode recriá-la
-        let e = self.e();
-        if e.geracao != geracao {
-            return Err(trocou());
-        }
+        let _g = self.ainda(geracao)?;
         std::fs::create_dir_all(&pasta).map_err(falha)?;
         let p = pasta.join(nome);
         std::fs::write(&p, corpo).map_err(falha)?;
@@ -510,25 +565,31 @@ impl Nucleo {
         }
     }
 
-    /// Verificação com o app fechado: lê de novo e diz o que mudou.
-    pub async fn verificar(&self) -> Resultado<Vec<Lembrete>> {
+    /// Verificação com o app fechado: lê de novo e diz o que mudou. Se o aluno sair ou trocar de conta no meio, não
+    /// grava nem avisa nada.
+    pub async fn verificar(&self, prazo: Duration) -> Resultado<Vec<Lembrete>> {
+        let fim = tokio::time::Instant::now() + prazo;
+        let demorou = |_| Erro::novo(TipoErro::Demorou, "A verificação demorou demais.");
         let pref = self.preferencias();
-        let antes = self.e().guardado.clone();
+        let (geracao, antes) = {
+            let e = self.e();
+            (e.geracao, e.guardado.clone())
+        };
         let Some(antes) = antes.filter(|_| pref.segundo_plano()) else { return Ok(vec![]) };
-        let mut novo = self.dados().await?;
+        let mut novo = tokio::time::timeout_at(fim, self.dados()).await.map_err(demorou)??;
         if pref.avisar_faltas {
             for t in novo.dados.turmas.clone() {
-                match self.detalhe(&t.id).await {
-                    Err(e)
-                        if matches!(e.tipo, TipoErro::Cancelado | TipoErro::SessaoExpirada | TipoErro::Credenciais) =>
-                    {
-                        return Err(e);
-                    }
-                    _ => {}
+                match tokio::time::timeout_at(fim, self.detalhe(&t.id)).await {
+                    Ok(Err(e)) if e.tipo == TipoErro::Cancelado => return Err(e),
+                    // para aqui, mas segue com o que já leu: a sala nova já foi gravada e não seria avisada depois
+                    Err(_) => break,
+                    Ok(Err(e)) if matches!(e.tipo, TipoErro::SessaoExpirada | TipoErro::Credenciais) => break,
+                    Ok(_) => {}
                 }
             }
             novo = self.e().guardado.clone().ok_or_else(trocou)?;
         }
+        let _g = self.ainda(geracao)?;
         let p = self.arquivo("avisado.json");
         let mut ja: JaAvisado = disco::ler(&p).unwrap_or_default();
         let v = mudancas(&antes, &novo, &pref, &mut ja);

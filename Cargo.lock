@@ -367,7 +367,7 @@ dependencies = [
 
 [[package]]
 name = "bloco"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "base64 0.22.1",
  "jni 0.21.1",
@@ -385,7 +385,7 @@ dependencies = [
 
 [[package]]
 name = "bloco-ui"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "js-sys",
  "leptos",
@@ -2569,7 +2569,7 @@ checksum = "60993920e071b0c9b66f14e2b32740a4e27ffc82854dcd72035887f336a09a28"
 
 [[package]]
 name = "nucleo"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "reqwest",
  "rustls",
@@ -3843,10 +3843,11 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
 name = "sigaa"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "ego-tree",
  "encoding_rs",
+ "html5ever",
  "regex",
  "reqwest",
  "rustls",
@@ -4310,7 +4311,7 @@ dependencies = [
 
 [[package]]
 name = "tauri-plugin-aparelho"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "nucleo",
  "serde",

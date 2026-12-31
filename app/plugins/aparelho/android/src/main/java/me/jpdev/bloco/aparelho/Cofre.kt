@@ -28,7 +28,7 @@ class Cofre(contexto: Context) {
         return g.generateKey()
     }
 
-    fun guardar(valor: String) {
+    fun guardar(valor: String): Unit = synchronized(TRAVA) {
         val c = Cipher.getInstance(MODO)
         c.init(Cipher.ENCRYPT_MODE, chave())
         val b = c.iv + c.doFinal(valor.toByteArray(Charsets.UTF_8))
@@ -36,9 +36,9 @@ class Cofre(contexto: Context) {
     }
 
     /** null: nada salvo, ou a chave foi invalidada pelo Android (aí o que sobrou é apagado). */
-    fun ler(): String? {
+    fun ler(): String? = synchronized(TRAVA) {
         val t = pref.getString(NOME, null) ?: return null
-        return try {
+        try {
             val b = Base64.decode(t, Base64.NO_WRAP)
             val c = Cipher.getInstance(MODO)
             c.init(Cipher.DECRYPT_MODE, chave(), GCMParameterSpec(128, b, 0, IV))
@@ -49,7 +49,12 @@ class Cofre(contexto: Context) {
         }
     }
 
-    fun apagar() {
+    /** Apaga só se ainda for esta: a tela pode ter salvado outra enquanto a verificação rodava. */
+    fun apagarSe(valor: String): Unit = synchronized(TRAVA) {
+        if (ler() == valor) apagar()
+    }
+
+    fun apagar(): Unit = synchronized(TRAVA) {
         pref.edit().remove(NOME).commit()
         try {
             KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(ALIAS)
@@ -59,6 +64,8 @@ class Cofre(contexto: Context) {
     }
 
     private companion object {
+        /** A tela e a verificação com o app fechado usam cofres diferentes sobre o mesmo arquivo. */
+        val TRAVA = Any()
         const val ALIAS = "bloco-senha"
         const val NOME = "senha"
         const val MODO = "AES/GCM/NoPadding"

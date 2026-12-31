@@ -30,7 +30,7 @@ Guarde o arquivo e a senha fora do repositório. O `.gitignore` já recusa `*.ke
    git push origin v1.0.0
    ```
 
-O workflow confere a versão, compila, assina e cria a Release com o APK, o `versao.json` (que o app lê para avisar da atualização) e o `SHA256.txt`.
+O workflow confere a versão e se a tag está na `main`, compila, assina e cria a Release com o APK, o `versao.json` (que o app lê para avisar da atualização) e o `SHA256.txt`.
 
 Para compilar no computador, precisa do Java 17, do SDK e do NDK do Android: `ferramentas/android.sh` e, em `app/`, `npm run tauri -- android build --apk`. No Windows, o caminho do projeto e das ferramentas não pode ter acento.
 

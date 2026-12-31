@@ -1,8 +1,10 @@
 //! Funções usadas por todos os leitores.
 use crate::erro::{Erro, Resultado};
+use ego_tree::NodeId;
+use html5ever::tendril::TendrilSink;
 use regex::Regex;
-use scraper::{ElementRef, Html, Selector};
-use std::sync::LazyLock;
+use scraper::{ElementRef, Html, HtmlTreeSink, Selector};
+use std::collections::HashMap;
 use url::Url;
 
 pub const BASE: &str = "https://sig.ifc.edu.br";
@@ -11,9 +13,12 @@ pub const HOST_SIGAA: &str = "sig.ifc.edu.br";
 /// Uma página real do SIGAA tem algumas dezenas de níveis de tag dentro de tag.
 pub const MAX_PROFUNDIDADE: usize = 500;
 
+/// Aqui `\d` é só de 0 a 9. Na `regex` ele aceita algarismos de qualquer alfabeto, que ocupam mais de um byte e não
+/// viram número: um título com eles derrubaria quem corta ou converte o texto.
 macro_rules! re {
     ($e:expr) => {{
-        static R: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new($e).unwrap());
+        static R: std::sync::LazyLock<regex::Regex> =
+            std::sync::LazyLock::new(|| regex::Regex::new(&$e.replace(r"\d", "[0-9]")).unwrap());
         &*R
     }};
 }
@@ -38,32 +43,52 @@ pub fn limpa(s: &str) -> String {
     out
 }
 
-/// Página aninhada demais deixa a montagem da árvore quadrática. Esta contagem simples das tags que sempre fecham
-/// barra o caso absurdo antes de montar qualquer coisa.
-fn aninhamento_absurdo(html: &str) -> bool {
-    static TAG: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"(?i)<(/?)(?:div|span|table|section|ul|ol|blockquote|center|fieldset|form|font|b|i|a)\b").unwrap()
-    });
-    let mut n = 0usize;
-    for c in TAG.captures_iter(html) {
-        if c[1].is_empty() {
-            n += 1;
-            if n > MAX_PROFUNDIDADE * 4 {
-                return true;
-            }
-        } else {
-            n = n.saturating_sub(1);
-        }
-    }
-    false
-}
+/// Quanto da página é lido entre uma conferência e outra.
+const PEDACO: usize = 4096;
 
 /// Monta a árvore e recusa páginas aninhadas demais. Use sempre esta, nunca `Html::parse_document`.
+///
+/// O custo de montar cresce com o quadrado da profundidade, e contar tags no texto não diz a profundidade de verdade
+/// (`<div></i>` repetido parece raso). Por isso a página é montada aos pedaços, e a árvore é conferida em cada um.
 pub fn carregar(html: &str) -> Resultado<Html> {
-    if aninhamento_absurdo(html) {
-        return Err(Erro::formato());
+    let vazia = HtmlTreeSink::new(Html::new_document());
+    let mut leitor = html5ever::driver::parse_document(vazia, Default::default());
+    let mut niveis: HashMap<NodeId, usize> = HashMap::new();
+    let (mut ini, mut vistos) = (0, 0);
+    while ini < html.len() {
+        let mut fim = (ini + PEDACO).min(html.len());
+        while !html.is_char_boundary(fim) {
+            fim += 1;
+        }
+        leitor.process(html[ini..fim].into());
+        ini = fim;
+
+        let doc = leitor.tokenizer.sink.sink.0.borrow();
+        let total = doc.tree.nodes().len();
+        // cada nó vem de pelo menos um byte; muito mais nós que bytes é formatação aberta sendo repetida
+        if total > ini + 1000 {
+            return Err(Erro::formato());
+        }
+        for no in doc.tree.nodes().rev().take(total - vistos) {
+            let mut caminho = vec![];
+            let mut x = Some(no);
+            let base = loop {
+                let Some(y) = x else { break 0 };
+                if let Some(n) = niveis.get(&y.id()) {
+                    break n + 1;
+                }
+                caminho.push(y.id());
+                x = y.parent();
+            };
+            if base + caminho.len() > MAX_PROFUNDIDADE + 1 {
+                return Err(Erro::formato());
+            }
+            niveis.extend(caminho.into_iter().rev().enumerate().map(|(i, id)| (id, base + i)));
+        }
+        vistos = total;
     }
-    let doc = Html::parse_document(html);
+    let doc = leitor.finish();
+    // conferência final: a montagem pode mudar um nó de lugar depois de visto
     let mut pilha = vec![(doc.tree.root(), 0usize)];
     while let Some((no, d)) = pilha.pop() {
         if d > MAX_PROFUNDIDADE {

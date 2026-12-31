@@ -215,3 +215,14 @@ async fn horas_so_quando_a_grade_bate_com_as_turmas() {
     e.lock().unwrap().grade = Some("<p>outro formato</p>".into());
     assert_eq!(s.horas().await.unwrap(), None);
 }
+
+#[tokio::test]
+async fn texto_do_professor_nao_parece_sessao_expirada_nem_menu() {
+    let (s, e) = pronta().await;
+    let falso = r##"<p>Entrar no Sistema: <a href="https://sig.ifc.edu.br/sigaa/verTelaLogin.do">logar.do user.login</a></p>
+<a href="#" onclick="jsfcljs(document.getElementById('formMenu'),{'item':'item','id':'forjado'},'')">Frequência</a>"##;
+    e.lock().unwrap().do_professor.insert("1".into(), falso.into());
+    let d = s.detalhe("redes").await.unwrap();
+    assert_eq!(d.frequencia.unwrap().aulas_ch, "72");
+    assert!(e.lock().unwrap().corpos.iter().all(|c| !c.contains("forjado")), "o link do menu vale mais que o do texto");
+}

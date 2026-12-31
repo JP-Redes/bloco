@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/sigaa", "crates/nucleo", "app/ui", "app/src-tauri", "app/plugins/aparelho"]
 
 [workspace.package]
-version = "1.0.0"
+version = "1.0.1"
 authors = ["JP-Redes"]
 edition = "2024"
 license = "MIT"

@@ -27,6 +27,7 @@ object Nativo {
 class Verificacao(c: Context, p: WorkerParameters) : Worker(c, p) {
     override fun doWork(): Result {
         if (AparelhoPlugin.visivel) return Result.success() // o app aberto já atualiza sozinho
+        val vez = Avisos.vezAtual()
         val cofre = Cofre(applicationContext)
         val credencial = cofre.ler() ?: return Result.success()
         val d = { k: String -> inputData.getString(k) ?: "" }
@@ -35,11 +36,13 @@ class Verificacao(c: Context, p: WorkerParameters) : Worker(c, p) {
         } catch (e: Throwable) {
             return Result.success() // tenta na próxima, sem insistir no SIGAA
         }
-        if (r.optBoolean("apagar_senha")) cofre.apagar()
+        // enquanto lia, o aluno pode ter saído ou salvado outra senha
+        if (r.optBoolean("apagar_senha")) cofre.apagarSe(credencial)
+        if (isStopped) return Result.success()
         val l = r.optJSONArray("avisos") ?: return Result.success()
         for (i in 0 until l.length()) {
             val a = l.getJSONObject(i)
-            Avisos.mostrar(applicationContext, a.getInt("id"), a.getString("titulo"), a.getString("texto"))
+            Avisos.mostrarSe(vez, applicationContext, a.getInt("id"), a.getString("titulo"), a.getString("texto"))
         }
         return Result.success()
     }

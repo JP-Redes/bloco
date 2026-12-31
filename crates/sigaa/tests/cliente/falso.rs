@@ -19,6 +19,9 @@ pub struct Estado {
     pub desvio: Option<String>,
     pub grade: Option<String>,
     pub turma: String,
+    /// HTML do professor na página de cada turma.
+    pub do_professor: HashMap<String, String>,
+    pub sala: Option<String>,
     pub pedidos: Vec<String>,
     pub corpos: Vec<String>,
     pub agora: usize,
@@ -40,8 +43,9 @@ fn link(form: &str, campo: &str, id: &str, texto: &str) -> String {
 fn portal(e: &Estado) -> String {
     let t = |id: &str, nome: &str, h: &str| {
         format!(
-            r#"<tr><td class="descricao">{}</td><td class="info">Sala {id}</td><td class="info"><center>{h} (03/08/2026 - 18/12/2026)</center></td></tr>"#,
-            link("form_portal", "abrir", id, nome)
+            r#"<tr><td class="descricao">{}</td><td class="info">{}</td><td class="info"><center>{h} (03/08/2026 - 18/12/2026)</center></td></tr>"#,
+            link("form_portal", "abrir", id, nome),
+            e.sala.clone().unwrap_or_else(|| format!("Sala {id}"))
         )
     };
     let grade = if e.grade.is_some() { acao("portalDiscente.atestadoMatricula") } else { String::new() };
@@ -59,7 +63,9 @@ fn portal(e: &Estado) -> String {
     )
 }
 
-fn ava(turma: &str) -> String {
+fn ava(e: &Estado) -> String {
+    let turma = &e.turma;
+    let extra = e.do_professor.get(turma).cloned().unwrap_or_default();
     let item = |r: &str| link("formMenu", "item", r, &format!(r#"<div class="itemMenu">{r}</div>"#));
     let menu: String = [
         "Frequência",
@@ -75,7 +81,7 @@ fn ava(turma: &str) -> String {
     .concat();
     format!(
         r#"<html><body><form id="formMenu" action="/sigaa/ava/index.jsf"><input type="hidden" name="javax.faces.ViewState" value="j_id2"></form>
-<form id="formAva" action="/sigaa/ava/index.jsf"></form>{menu}<div id="conteudo"><div class="topico"><h3>1. Aula da turma {turma} (05/08/2026 - 05/08/2026)</h3><div>{}</div></div></div></body></html>"#,
+<form id="formAva" action="/sigaa/ava/index.jsf"></form>{extra}{menu}<div id="conteudo"><div class="topico"><h3>1. Aula da turma {turma} (05/08/2026 - 05/08/2026)</h3><div>{}</div></div></div></body></html>"#,
         link("formAva", "baixar", "ABCDEF012345", "Slides.pdf")
     )
 }
@@ -127,7 +133,7 @@ fn responder(e: &mut Estado, metodo: &str, alvo: &str, cookie: &str, corpo: &str
         )),
         ("POST", "/sigaa/portais/discente/turmas.jsf") => {
             e.turma = campo("id").into();
-            html(ava(&e.turma))
+            html(ava(e))
         }
         ("POST", "/sigaa/portais/discente/discente.jsf") => {
             let a = campo("jscook_action");
@@ -150,11 +156,11 @@ fn responder(e: &mut Estado, metodo: &str, alvo: &str, cookie: &str, corpo: &str
                 return html(include_str!("../paginas/perfil.html"));
             }
             e.turma = campo("id").into();
-            html(ava(&e.turma))
+            html(ava(e))
         }
         ("POST", "/sigaa/ava/index.jsf") => match campo("id") {
-            "Frequência" => html(ava(&e.turma).replace("</body>", "<table><tr><td>01/09/2026</td><td>2 Falta(s)</td></tr></table>Presenças Registradas: 10 Número de Aulas definidas pela CH do Componente: 72</body>")),
-            "Ver Notas" => html(ava(&e.turma).replace("</body>", &format!("<table><tr><th>Matrícula</th></tr><tr><td>2024000001</td><td>A</td><td>{},0</td><td></td><td></td><td></td><td></td><td></td><td>2</td><td>--</td></tr></table></body>", e.turma))),
+            "Frequência" => html(ava(e).replace("</body>", "<table><tr><td>01/09/2026</td><td>2 Falta(s)</td></tr></table>Presenças Registradas: 10 Número de Aulas definidas pela CH do Componente: 72</body>")),
+            "Ver Notas" => html(ava(e).replace("</body>", &format!("<table><tr><th>Matrícula</th></tr><tr><td>2024000001</td><td>A</td><td>{},0</td><td></td><td></td><td></td><td></td><td></td><td>2</td><td>--</td></tr></table></body>", e.turma))),
             "Participantes" => html(include_str!("../paginas/participantes.html")),
             "Plano de Ensino" if e.sem_plano => Resposta(500, vec![], vec![]),
             "Plano de Ensino" => html(include_str!("../paginas/plano.html")),

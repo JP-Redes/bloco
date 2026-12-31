@@ -189,3 +189,32 @@ fn novidades_sem_fim_nao_travam() {
     assert!(ler_novidades(&format!("<body>{}</body>", "Atividades 01/01 x ".repeat(40_000))).unwrap().is_empty());
     assert!(t.elapsed() < Duration::from_secs(5));
 }
+
+#[test]
+fn algarismo_de_outro_alfabeto_nao_e_data() {
+    let h = "<body>Atividades 28/10 Prova ०१/०२ x 14/10 Novo Tópico Avaliações</body>";
+    let v = ler_novidades(h).unwrap();
+    assert_eq!(v.iter().map(|n| n.data.as_str()).collect::<Vec<_>>(), ["28/10", "14/10"]);
+    assert_eq!(v[0].texto, "Prova ०१/०२ x");
+    assert!(ler_novidades("<body>Atividades ०१/०२ x Avaliações</body>").unwrap().is_empty());
+    let f = "<table><tr><td>०१/०९/२०२६</td><td>2 Falta(s)</td></tr></table>";
+    assert!(ler_frequencia(f).unwrap().is_none());
+}
+
+#[test]
+fn aninhamento_disfarcado_tambem_e_recusado_na_hora() {
+    let t = Instant::now();
+    let casos = [
+        "<div></i>".repeat(200_000),
+        "<i><div></i>".repeat(100_000),
+        "<inventada>".repeat(200_000),
+        // a cada 4 KB, um comentário raso esconde o quanto a página já desceu
+        format!("{}</body><!-- x -->", "<div>".repeat(800)).repeat(200),
+        // o navegador recria as formatações abertas em cada parágrafo: pouco texto vira árvore gigante
+        format!("<p>{}</p>{}", (0..400).map(|i| format!("<b id={i}>")).collect::<String>(), "<p>x</p>".repeat(100_000)),
+    ];
+    for (i, c) in casos.iter().enumerate() {
+        assert!(ler_conteudo(&format!("<html><body>{c}")).is_err(), "caso {i}");
+    }
+    assert!(t.elapsed() < Duration::from_secs(20), "{:?}", t.elapsed());
+}

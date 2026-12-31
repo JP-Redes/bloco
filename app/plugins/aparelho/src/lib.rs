@@ -63,6 +63,10 @@ mod sistema {
         pub fn agendar(&self, l: &[Lembrete]) -> Resultado<()> {
             self.chamar("agendar", json!({ "lembretes": l }), "Não foi possível agendar os avisos.").map(drop)
         }
+        /// Tira da barra as notificações já mostradas e cancela as agendadas.
+        pub fn limpar_avisos(&self) -> Resultado<()> {
+            self.chamar("limparAvisos", json!({}), "Não foi possível limpar os avisos.").map(drop)
+        }
         pub fn segundo_plano(&self, s: &SegundoPlano) -> Resultado<()> {
             self.chamar("segundoPlano", json!(s), "Não foi possível ligar a verificação.").map(drop)
         }
@@ -108,6 +112,9 @@ mod sistema {
             Ok(false)
         }
         pub fn agendar(&self, _l: &[Lembrete]) -> Resultado<()> {
+            Ok(())
+        }
+        pub fn limpar_avisos(&self) -> Resultado<()> {
             Ok(())
         }
         pub fn segundo_plano(&self, _s: &SegundoPlano) -> Resultado<()> {
